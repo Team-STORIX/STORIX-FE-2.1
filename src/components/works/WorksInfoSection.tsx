@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { WorksDetail } from "../../features/works/api/works.api";
-import { openExternalLink } from "../../lib/link/openExternalLink";
+import { openPlatformLink } from "../../lib/link/openPlatformLink";
 import { C, Gray } from "../../theme/colors";
 import { Radius } from "../../theme/radius";
 import { Typography } from "../../theme/typography";
@@ -92,7 +92,7 @@ export function WorksInfoSection({ works }: { works: WorksDetail }) {
                 ]}
                 disabled={!landingUrl}
                 onPress={() => {
-                  if (landingUrl) void openExternalLink(landingUrl);
+                  if (landingUrl) void openPlatformLink(landingUrl);
                 }}
                 accessibilityRole={landingUrl ? "link" : undefined}
                 accessibilityLabel={landingUrl ? `${name}에서 보기` : name}
