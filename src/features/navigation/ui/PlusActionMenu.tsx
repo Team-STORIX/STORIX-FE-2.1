@@ -4,17 +4,20 @@ import { C, Radius, Typography } from '../../../theme'
 
 const reviewIcon = require('../../../../assets/icons/navbar/review.svg')
 const feedIcon = require('../../../../assets/icons/navbar/feed.svg')
+const threadIcon = require('../../../../assets/icons/navbar/thread.svg')
 
 type Props = {
   bottom: number
   onReviewPress: () => void
   onFeedPress: () => void
+  onThreadPress: () => void
 }
 
 export function PlusActionMenu({
   bottom,
   onReviewPress,
   onFeedPress,
+  onThreadPress,
 }: Props) {
   return (
     <View style={[styles.wrap, { bottom }]}>
@@ -28,11 +31,19 @@ export function PlusActionMenu({
         </Pressable>
 
         <Pressable
-          style={({ pressed }) => [styles.item, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.item, styles.itemBorder, pressed && styles.pressed]}
           onPress={onFeedPress}
         >
           <Text style={styles.label}>피드 작성</Text>
           <Image source={feedIcon} style={styles.icon} contentFit="contain" />
+        </Pressable>
+
+        <Pressable
+          style={({ pressed }) => [styles.item, pressed && styles.pressed]}
+          onPress={onThreadPress}
+        >
+          <Text style={styles.label}>타래 작성</Text>
+          <Image source={threadIcon} style={styles.icon} contentFit="contain" />
         </Pressable>
       </View>
     </View>
@@ -45,7 +56,7 @@ const styles = StyleSheet.create({
     left: '50%',
     marginLeft: -81,
     width: 162,
-    height: 98,
+    height: 147,
     zIndex: 55,
   },
   menu: {

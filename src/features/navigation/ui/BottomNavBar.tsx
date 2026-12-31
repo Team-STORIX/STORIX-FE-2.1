@@ -119,6 +119,7 @@ export function BottomNavBarView({
   const insets = useSafeAreaInsets()
   const [isPlusOpen, setIsPlusOpen] = useState(false)
   const [showReviewSheet, setShowReviewSheet] = useState(false)
+  const [showThreadSheet, setShowThreadSheet] = useState(false)
 
   useEffect(() => {
     setIsPlusOpen(false)
@@ -218,6 +219,10 @@ export function BottomNavBarView({
               setShowReviewSheet(true)
             }}
             onFeedPress={handleFeedWritePress}
+            onThreadPress={() => {
+              setIsPlusOpen(false)
+              setShowThreadSheet(true)
+            }}
           />
 
           <PlusActionButton
@@ -229,6 +234,11 @@ export function BottomNavBarView({
       </Modal>
 
       <ReviewWriteBottomSheet visible={showReviewSheet} onClose={() => setShowReviewSheet(false)} />
+      <ReviewWriteBottomSheet
+        mode="thread"
+        visible={showThreadSheet}
+        onClose={() => setShowThreadSheet(false)}
+      />
     </>
   )
 }
