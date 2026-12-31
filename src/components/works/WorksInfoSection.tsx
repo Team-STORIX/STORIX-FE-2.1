@@ -9,7 +9,6 @@ import { HashtagChip } from "../common/HashtagChip";
 
 const naverWebtoon = require("../../../assets/images/platforms/naverWebtoon.png");
 const ridibooks = require("../../../assets/images/platforms/ridibooks.png");
-const kakaoWebtoon = require("../../../assets/images/platforms/kakaoWebtoon.png");
 const kakaoPage = require("../../../assets/images/platforms/kakaoPage.png");
 const naverSeries = require("../../../assets/images/platforms/naverSeries.png");
 const bomtoon = require("../../../assets/images/platforms/bomtoon.png");
@@ -20,21 +19,19 @@ const platformKey = (platform: string) =>
   platform.toLowerCase().replace(/[\s_]/g, "");
 
 /**
- * Matches both enum codes (NAVER_SERIES) and display names (네이버 시리즈).
- * Order matters: series before the generic naver match, and the specific
- * kakao names before the loose 웹툰/페이지 fallbacks.
+ * Matches both enum codes (NAVER_SERIES) and display names (네이버 시리즈)
+ * for the platforms the backend registers. Order matters: series before the
+ * generic naver match. A platform not listed here gets no icon (the row falls
+ * back to its first letter) rather than a lookalike one.
  */
 const PLATFORM_ICONS: [keywords: string[], icon: number][] = [
   [["naverseries", "시리즈"], naverSeries],
   [["naver", "네이버"], naverWebtoon],
   [["ridi", "리디"], ridibooks],
   [["kakaopage", "카카오페이지"], kakaoPage],
-  [["kakaowebtoon", "카카오웹툰"], kakaoWebtoon],
   [["bomtoon", "봄툰"], bomtoon],
   [["lezhin", "레진"], lezhin],
   [["mrblue", "미스터블루"], mrBlue],
-  [["웹툰"], kakaoWebtoon],
-  [["페이지"], kakaoPage],
 ];
 
 function platformIcon(platform: string) {
