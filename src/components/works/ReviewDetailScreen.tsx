@@ -5,7 +5,9 @@ import { useEffect, useMemo, useRef, useState, type Ref } from "react";
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -32,6 +34,12 @@ import { UserActionModal } from "../common/UserActionModal";
 import { RecordCardModal } from "./RecordCardModal";
 import { ReviewSpoilerBlock } from "./ReviewSpoilerBlock";
 import { useLeaveOnAdultVerificationRequired } from "../../lib/navigation/useLeaveOnAdultVerificationRequired";
+import { useReadingThreadSummary } from "../../features/reading-thread/hooks/useReadingThread";
+import { nextEpisodeAfter } from "../../features/reading-thread/lib/readingThread";
+import { ReadingThreadBadge } from "../../features/reading-thread/ui/ReadingThreadBadge";
+import { ReadingThreadComposer } from "../../features/reading-thread/ui/ReadingThreadComposer";
+import { ReadingThreadRecordSection } from "../../features/reading-thread/ui/ReadingThreadRecordSection";
+import { useReadingThreadMemoActions } from "../../features/reading-thread/ui/useReadingThreadMemoActions";
 
 const backIcon = require("../../../assets/icons/common/back.svg");
 const defaultProfileImage = require("../../../assets/placeholders/profile-default.png");
@@ -124,6 +132,12 @@ export function ReviewDetailScreen({ reviewId, source, sourceWorksId }: Props) {
   const isMine =
     ui.isMineFlag ||
     (myUserId != null && ui.userId != null && myUserId === ui.userId);
+
+  // The same user's reading thread on this works (record page, plan 4-1).
+  const threadSummaryQuery = useReadingThreadSummary(ui.userId, ui.worksId);
+  const threadSummary = threadSummaryQuery.data ?? null;
+  const memoActions = useReadingThreadMemoActions(ui.userId ?? 0, ui.worksId);
+  const showComposer = isMine && threadSummary != null;
 
   const likeMutation = useLikeWorksReview({ worksId: ui.worksId });
   const deleteMutation = useDeleteMyReview({ worksId: ui.worksId });
@@ -347,7 +361,10 @@ export function ReviewDetailScreen({ reviewId, source, sourceWorksId }: Props) {
   }
 
   return (
-    <View style={styles.screen}>
+    <KeyboardAvoidingView
+      style={styles.screen}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
       <Stack.Screen options={{ headerShown: false }} />
       <TopBar
         topInset={insets.top}
@@ -361,8 +378,11 @@ export function ReviewDetailScreen({ reviewId, source, sourceWorksId }: Props) {
 
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
+        contentContainerStyle={{
+          paddingBottom: showComposer ? 24 : insets.bottom + 32,
+        }}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
         {/* User row */}
         <View style={styles.userRow}>
@@ -497,18 +517,26 @@ export function ReviewDetailScreen({ reviewId, source, sourceWorksId }: Props) {
               </Text>
             ) : null}
 
-            {ui.rating !== null ? (
-              <View style={styles.ratingChip}>
-                <Image
-                  source={littleStarIcon}
-                  style={styles.ratingChipIcon}
-                  contentFit="contain"
+            <View style={styles.badgeRow}>
+              {ui.rating !== null ? (
+                <View style={styles.ratingChip}>
+                  <Image
+                    source={littleStarIcon}
+                    style={styles.ratingChipIcon}
+                    contentFit="contain"
+                  />
+                  <Text style={styles.ratingChipText}>
+                    {Number(ui.rating).toFixed(1)}
+                  </Text>
+                </View>
+              ) : null}
+              {threadSummary ? (
+                <ReadingThreadBadge
+                  memoCount={threadSummary.memoCount}
+                  isLocked={threadSummary.isLocked}
                 />
-                <Text style={styles.ratingChipText}>
-                  {Number(ui.rating).toFixed(1)}
-                </Text>
-              </View>
-            ) : null}
+              ) : null}
+            </View>
           </View>
         </View>
 
@@ -549,7 +577,29 @@ export function ReviewDetailScreen({ reviewId, source, sourceWorksId }: Props) {
             <Text style={styles.likeCount}>{likeCount}</Text>
           </Pressable>
         </View>
+
+        {ui.userId != null && ui.worksId ? (
+          <ReadingThreadRecordSection
+            userId={ui.userId}
+            worksId={ui.worksId}
+            isMine={isMine}
+            onPressLike={memoActions.onPressLike}
+            onEdit={memoActions.onEdit}
+            onDelete={memoActions.onDelete}
+          />
+        ) : null}
       </ScrollView>
+
+      {showComposer && threadSummary ? (
+        <ReadingThreadComposer
+          worksId={ui.worksId}
+          defaultEpisode={nextEpisodeAfter(threadSummary.lastEpisode)}
+          editingMemo={memoActions.editingMemo}
+          onCancelEdit={memoActions.cancelEdit}
+          bottomInset={insets.bottom}
+        />
+      ) : null}
+      {memoActions.deleteModal}
 
       {/* 신고 확인 팝업 */}
       <UserActionModal
@@ -617,7 +667,7 @@ export function ReviewDetailScreen({ reviewId, source, sourceWorksId }: Props) {
           </View>
         </Modal>
       )}
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -907,8 +957,13 @@ const styles = StyleSheet.create({
     color: C.textMuted,
     marginTop: 4,
   },
-  ratingChip: {
+  badgeRow: {
     marginTop: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  ratingChip: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
