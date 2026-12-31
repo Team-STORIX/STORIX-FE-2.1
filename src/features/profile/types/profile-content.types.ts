@@ -62,16 +62,26 @@ export type OtherUserLibraryWork = {
   thumbnailUrl: string | null
   worksType: string
   genre: string
-  reviewId: number
-  rating: string
+  /** Null for a works with only a reading thread. */
+  reviewId: number | null
+  rating: string | null
   isAdultOnly?: boolean
   isBlinded?: boolean
+  readingThreadId?: number | null
+  isThreadPublic?: boolean | null
+  /** Private thread: shown locked, memoCount / lastEpisode null. */
+  isThreadLocked?: boolean | null
+  memoCount?: number | null
+  lastEpisode?: number | null
 }
 
 // A private library answers isPublic=false, a zero count and an empty page.
 export type OtherUserLibraryResponse = {
   isPublic: boolean
+  /** Works count per filter: ALL / RATING / READING_THREAD. */
+  allCount?: number | null
   totalReviewCount: number
+  readingThreadCount?: number | null
   result: PageResult<OtherUserLibraryWork>
 }
 

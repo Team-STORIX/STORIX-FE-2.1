@@ -12,6 +12,7 @@ import { C, Gray, Typography } from "../../../theme";
 import { LibraryRatingBadge } from "./LibraryRatingBadge";
 import type { LibraryUiWork } from "./types";
 import { AdultThumbnail } from "../../../components/adult";
+import { ReadingThreadBadge } from "../../reading-thread/ui/ReadingThreadBadge";
 
 const leftGradient = require("../../../../assets/icons/library/leftGradient.svg");
 const rightGradient = require("../../../../assets/icons/library/rightGradient.svg");
@@ -170,6 +171,13 @@ export function LibraryGalleryCarousel({
                     <Text style={styles.spineText} numberOfLines={1}>
                       {item.title}
                     </Text>
+                    {item.lastEpisode != null ? (
+                      <View style={styles.spineEpisode}>
+                        <Text style={styles.spineEpisodeText} numberOfLines={1}>
+                          {`${item.lastEpisode}화`}
+                        </Text>
+                      </View>
+                    ) : null}
                   </View>
                   <Image
                     source={isLeft ? leftGradient : rightGradient}
@@ -197,7 +205,19 @@ export function LibraryGalleryCarousel({
             </Text>
           </View>
 
-          <LibraryRatingBadge value={activeItem.rating} variant="chip" />
+          <View style={styles.activeBadges}>
+            {activeItem.hasRating === false ? null : (
+              <LibraryRatingBadge value={activeItem.rating} variant="chip" />
+            )}
+            {activeItem.hasRating !== false &&
+            (activeItem.memoCount != null || activeItem.isThreadLocked) ? (
+              <Text style={styles.badgeDot}>·</Text>
+            ) : null}
+            <ReadingThreadBadge
+              memoCount={activeItem.memoCount}
+              isLocked={activeItem.isThreadLocked}
+            />
+          </View>
         </View>
       ) : null}
     </View>
@@ -276,6 +296,35 @@ const styles = StyleSheet.create({
     ...Typography.caption1Medium,
     color: C.card,
     transform: [{ rotate: "90deg" }],
+  },
+  // "230화" pill at the bottom of a thread works' spine (plan 3-1).
+  spineEpisode: {
+    position: "absolute",
+    left: 2,
+    right: 2,
+    bottom: 8,
+    height: 40,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 9999,
+    backgroundColor: C.card,
+  },
+  spineEpisodeText: {
+    ...Typography.caption2Bold,
+    color: C.primary,
+    transform: [{ rotate: "90deg" }],
+    width: 40,
+    textAlign: "center",
+  },
+  activeBadges: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+  },
+  badgeDot: {
+    ...Typography.caption1Medium,
+    color: Gray[400],
   },
   activeInfo: {
     alignItems: "center",

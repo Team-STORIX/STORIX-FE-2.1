@@ -37,7 +37,7 @@ export const LibrarySearchWorkSchema = z.object({
   genre: z.string().optional(),
   platform: z.string().optional(),
 
-  reviewId: z.number().optional(),
+  reviewId: z.number().nullish(),
 
   // rating이 string으로 내려올 수 있음 -> number로 변환
   rating: z.preprocess((v) => {
@@ -49,6 +49,14 @@ export const LibrarySearchWorkSchema = z.object({
   // Adult-only / blinded flags added with the adult-verification rollout.
   isAdultOnly: z.boolean().nullish(),
   isBlinded: z.boolean().nullish(),
+
+  // Reading thread (backend #504). Null when the works has no thread.
+  readingThreadId: z.number().nullish(),
+  isThreadPublic: z.boolean().nullish(),
+  /** Another user's private thread: shown locked, memoCount / lastEpisode null. */
+  isThreadLocked: z.boolean().nullish(),
+  memoCount: z.number().nullish(),
+  lastEpisode: z.number().nullish(),
 })
 
 /** 최근 검색어 */
@@ -67,15 +75,27 @@ export const LibraryReviewItemSchema = z.object({
   avgRating: z.number().nullable().optional(),
   description: z.string().optional(),
   artistName: z.string().nullable().optional(),
-  reviewId: z.number().optional(),
+  // Null for a works with only a reading thread.
+  reviewId: z.number().nullish(),
   rating: z.union([z.string(), z.number()]).nullable().optional(),
   reviewCount: z.number().nullable().optional(),
   // Adult-only / blinded flags added with the adult-verification rollout.
   isAdultOnly: z.boolean().nullish(),
   isBlinded: z.boolean().nullish(),
+
+  // Reading thread (backend #504). Null when the works has no thread.
+  readingThreadId: z.number().nullish(),
+  isThreadPublic: z.boolean().nullish(),
+  /** Another user's private thread: shown locked, memoCount / lastEpisode null. */
+  isThreadLocked: z.boolean().nullish(),
+  memoCount: z.number().nullish(),
+  lastEpisode: z.number().nullish(),
 })
 
 export const LibraryReviewResultSchema = z.object({
+  /** Works count per filter: ALL / RATING / READING_THREAD. */
+  allCount: z.number().nullish(),
   totalReviewCount: z.number().optional(),
+  readingThreadCount: z.number().nullish(),
   result: SliceSchema(LibraryReviewItemSchema),
 })

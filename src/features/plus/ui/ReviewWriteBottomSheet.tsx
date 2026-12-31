@@ -38,6 +38,8 @@ const CTA_FOOTER_GRADIENT = [
 type Props = {
   visible: boolean;
   onClose: () => void;
+  /** thread: "+ → 타래 작성". No one-per-works check; continues to the thread write screen. */
+  mode?: "review" | "thread";
 };
 
 function WorkResultItem({
@@ -106,7 +108,12 @@ function WorkResultItem({
   );
 }
 
-export function ReviewWriteBottomSheet({ visible, onClose }: Props) {
+export function ReviewWriteBottomSheet({
+  visible,
+  onClose,
+  mode = "review",
+}: Props) {
+  const isThreadMode = mode === "thread";
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const progress = useRef(new Animated.Value(0)).current;
@@ -158,7 +165,10 @@ export function ReviewWriteBottomSheet({ visible, onClose }: Props) {
     [selectedWorkId, works],
   );
 
-  const duplicateQuery = usePlusReviewDuplicateCheck(selectedWorkId);
+  // A thread takes any number of memos, so only reviews need the check.
+  const duplicateQuery = usePlusReviewDuplicateCheck(
+    isThreadMode ? undefined : selectedWorkId,
+  );
 
   const handleClose = (afterClose?: () => void) => {
     Animated.timing(progress, {
@@ -173,8 +183,10 @@ export function ReviewWriteBottomSheet({ visible, onClose }: Props) {
     });
   };
 
-  const reviewBlocked = duplicateQuery.data?.result.isDuplicated ?? false;
+  const reviewBlocked =
+    !isThreadMode && (duplicateQuery.data?.result.isDuplicated ?? false);
   const isCheckingReviewStatus =
+    !isThreadMode &&
     selectedWork != null &&
     (duplicateQuery.isLoading || duplicateQuery.isFetching);
   const canWriteSelectedReview =
@@ -365,14 +377,16 @@ export function ReviewWriteBottomSheet({ visible, onClose }: Props) {
                     onPress={() => {
                       handleClose(() => {
                         router.push(
-                          `/review/write?worksId=${selectedWork.worksId}` as never,
+                          (isThreadMode
+                            ? `/reading-thread/write?worksId=${selectedWork.worksId}`
+                            : `/review/write?worksId=${selectedWork.worksId}`) as never,
                         );
                       });
                     }}
                     accessibilityRole="button"
                   >
                     <Text style={styles.primaryButtonText}>
-                      선택 작품 리뷰 쓰기
+                      {isThreadMode ? "선택 작품 타래 쓰기" : "선택 작품 리뷰 쓰기"}
                     </Text>
                   </Pressable>
                 ) : (
@@ -390,7 +404,7 @@ export function ReviewWriteBottomSheet({ visible, onClose }: Props) {
           behind an open RN Modal on iOS. */}
       <AdultVerificationModal
         visible={adultPromptVisible}
-        context="writeReview"
+        context={isThreadMode ? "writeThread" : "writeReview"}
         onClose={() => setAdultPromptVisible(false)}
         onConfirm={() => {
           setAdultPromptVisible(false);

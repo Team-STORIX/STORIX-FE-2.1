@@ -10,6 +10,9 @@ import {
 
 export type LibraryReviewSort = 'LATEST' | 'DESC_RATING' | 'ASC_RATING'
 
+/** ALL: rating, review or thread. READING_THREAD: works with a thread memo. */
+export type LibraryReviewFilter = 'ALL' | 'RATING' | 'READING_THREAD'
+
 // GET /api/v1/library/search/works?keyword=&page=
 const LibrarySearchWorksResponseSchema = ApiEnvelopeSchema(
   SliceSchema(LibrarySearchWorkSchema),
@@ -58,16 +61,17 @@ export const deleteLibraryRecentKeyword = async (params: {
   return ApiEnvelopeSchema(z.any()).parse(res.data).result
 }
 
-// GET /api/v1/library/review?sort=&page=
+// GET /api/v1/library/review?filter=&sort=&page=
 const LibraryReviewResponseSchema = ApiEnvelopeSchema(LibraryReviewResultSchema)
 
 export const getLibraryReview = async (params: {
+  filter?: LibraryReviewFilter
   sort?: LibraryReviewSort
   page?: number
 }) => {
-  const { sort = 'LATEST', page = 0 } = params
+  const { filter = 'ALL', sort = 'LATEST', page = 0 } = params
   const res = await apiClient.get('/api/v1/library/review', {
-    params: { sort, page },
+    params: { filter, sort, page },
   })
   return LibraryReviewResponseSchema.parse(res.data).result
 }

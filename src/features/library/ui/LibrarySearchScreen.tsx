@@ -22,7 +22,7 @@ import {
 import { LibraryEmptyState } from "./LibraryEmptyState";
 import { LibrarySearchHeader } from "./LibrarySearchHeader";
 import { LibraryWorksList } from "./LibraryWorksList";
-import type { LibraryUiWork } from "./types";
+import { toLibraryUiWork, type LibraryUiWork } from "./types";
 import {
   shouldMaskAdultContent,
   useAdultVerificationStore,
@@ -109,16 +109,11 @@ export function LibrarySearchScreen() {
 
   const works = useMemo<LibraryUiWork[]>(() => {
     return searchWorksQuery.items.map((item) => ({
-      id: item.worksId,
-      title: item.worksName ?? "",
+      ...toLibraryUiWork(item),
       meta: [item.artistName, item.worksType, item.genre]
         .filter(Boolean)
         .join(" · "),
-      thumb: item.thumbnailUrl ?? "",
-      rating: Number(item.rating ?? 0),
       reviewCount: 0,
-      isAdultOnly: item.isAdultOnly ?? false,
-      isBlinded: item.isBlinded ?? undefined,
     }));
   }, [searchWorksQuery.items]);
 

@@ -1,6 +1,6 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useAuthStore } from '../../../store/auth.store'
-import type { LibraryReviewSort } from '../../library/api/library.api'
+import type { LibraryReviewFilter, LibraryReviewSort } from '../../library/api/library.api'
 import {
   getOtherUserFavoriteWorks,
   getOtherUserGenreStats,
@@ -50,6 +50,7 @@ function useOtherUserInfiniteQuery<T extends PagedResult>(
   userId: number,
   suffix: readonly unknown[],
   queryFn: (page: number) => Promise<T>,
+  options: { keepPrevious?: boolean } = {},
 ) {
   return useInfiniteQuery({
     queryKey: [...otherUserQueryKey(userId), ...suffix],
@@ -57,6 +58,8 @@ function useOtherUserInfiniteQuery<T extends PagedResult>(
     initialPageParam: 0,
     getNextPageParam: (lastPage, _pages, lastPageParam) =>
       lastPage.result.last || lastPage.result.empty ? undefined : lastPageParam + 1,
+    // Filter/sort switches keep the current list on screen until the new one lands.
+    placeholderData: options.keepPrevious ? keepPreviousData : undefined,
     ...useOtherUserQueryPolicy(userId),
   })
 }
@@ -82,9 +85,16 @@ export function useOtherUserHashtags(userId: number) {
   return useOtherUserQuery(userId, ['hashtags'], () => getOtherUserHashtags(userId), 60 * 1_000)
 }
 
-export function useOtherUserLibrary(userId: number, sort: LibraryReviewSort = 'LATEST') {
-  return useOtherUserInfiniteQuery(userId, ['library', sort], (page) =>
-    getOtherUserLibrary({ userId, sort, page }),
+export function useOtherUserLibrary(
+  userId: number,
+  filter: LibraryReviewFilter = 'ALL',
+  sort: LibraryReviewSort = 'LATEST',
+) {
+  return useOtherUserInfiniteQuery(
+    userId,
+    ['library', filter, sort],
+    (page) => getOtherUserLibrary({ userId, filter, sort, page }),
+    { keepPrevious: true },
   )
 }
 

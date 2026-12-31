@@ -12,13 +12,15 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { C, Gray, Radius, Typography } from "../../../theme";
 import { ReviewWriteBottomSheet } from "../../plus";
+import { useMe } from "../../profile/hooks/useMe";
 import { type LibraryReviewSort } from "../api";
 import { useLibraryReviewInfinite } from "../hooks";
 import { LibraryEmptyState } from "./LibraryEmptyState";
 import { LibraryGalleryCarousel } from "./LibraryGalleryCarousel";
 import { LibraryHeader } from "./LibraryHeader";
+import { LibraryThreadToggle } from "./LibraryThreadToggle";
 import { LibraryWorksList } from "./LibraryWorksList";
-import type { LibraryUiWork } from "./types";
+import { toLibraryUiWork, type LibraryUiWork } from "./types";
 import {
   shouldMaskAdultContent,
   useAdultVerificationStore,
@@ -59,10 +61,16 @@ export function LibraryScreen() {
   const [pendingSort, setPendingSort] = useState<SortKey>("DEFAULT");
   const [sortOpen, setSortOpen] = useState(false);
   const [showReviewSheet, setShowReviewSheet] = useState(false);
+  const [threadOnly, setThreadOnly] = useState(false);
+  const { data: me } = useMe();
+  const myUserId = typeof me?.userId === "number" ? me.userId : null;
 
   const apiSort = API_SORT[sort];
 
-  const reviewQuery = useLibraryReviewInfinite({ sort: apiSort });
+  const reviewQuery = useLibraryReviewInfinite({
+    filter: threadOnly ? "READING_THREAD" : "ALL",
+    sort: apiSort,
+  });
 
   useFocusEffect(
     useCallback(() => {
@@ -73,23 +81,7 @@ export function LibraryScreen() {
   const works = useMemo<LibraryUiWork[]>(() => {
     const items =
       reviewQuery.data?.pages.flatMap((page) => page.result.content) ?? [];
-    const mapped = items.map((item) => {
-      const ratingRaw = item.rating ?? item.avgRating ?? 0;
-
-      return {
-        id: item.worksId,
-        reviewId: item.reviewId,
-        title: item.worksName ?? "",
-        meta: [item.artistName ?? "", item.worksType ?? ""]
-          .filter(Boolean)
-          .join(" · "),
-        thumb: item.thumbnailUrl ?? "",
-        rating: Number(ratingRaw ?? 0),
-        reviewCount: item.reviewCount ?? (item.reviewId ? 1 : 0),
-        isAdultOnly: item.isAdultOnly ?? false,
-        isBlinded: item.isBlinded ?? undefined,
-      };
-    });
+    const mapped = items.map(toLibraryUiWork);
 
     if (sort === "REVIEWS") {
       return mapped
@@ -104,8 +96,11 @@ export function LibraryScreen() {
     return mapped;
   }, [reviewQuery.data?.pages, sort]);
 
+  const firstPage = reviewQuery.data?.pages?.[0];
   const worksCount =
-    reviewQuery.data?.pages?.[0]?.totalReviewCount ?? works.length;
+    (threadOnly
+      ? firstPage?.readingThreadCount
+      : firstPage?.allCount ?? firstPage?.totalReviewCount) ?? works.length;
 
   const openSort = () => {
     setPendingSort(sort);
@@ -125,10 +120,15 @@ export function LibraryScreen() {
       useAdultVerificationStore.getState().showPrompt("read");
       return;
     }
+    // The review page also shows this works' thread below the review.
     if (item.reviewId != null) {
       router.push(
         `/works/review/${item.reviewId}?from=library&worksId=${item.id}` as never,
       );
+      return;
+    }
+    if (item.readingThreadId != null && myUserId != null) {
+      router.push(`/reading-thread/${myUserId}/${item.id}` as never);
       return;
     }
 
@@ -141,6 +141,9 @@ export function LibraryScreen() {
         <LibraryHeader
           onSearchPress={() => router.push("/library/search" as never)}
         />
+        <View style={styles.filterRow}>
+          <LibraryThreadToggle value={threadOnly} onChange={setThreadOnly} />
+        </View>
 
         <View style={styles.controlsWrap}>
           <Pressable
@@ -194,7 +197,11 @@ export function LibraryScreen() {
         ) : works.length === 0 ? (
           <View pointerEvents="box-none" style={styles.emptyStateLayer}>
             <LibraryEmptyState
-              title="아직 리뷰한 작품이 없어요."
+              title={
+                threadOnly
+                  ? "아직 읽는 타래를 남긴 작품이 없어요."
+                  : "아직 리뷰한 작품이 없어요."
+              }
               buttonText="서재에 작품 추가하러 가기"
               onPressButton={() => setShowReviewSheet(true)}
             />
@@ -315,6 +322,7 @@ export function LibraryScreen() {
       </Modal>
 
       <ReviewWriteBottomSheet
+        mode={threadOnly ? "thread" : "review"}
         visible={showReviewSheet}
         onClose={() => setShowReviewSheet(false)}
       />
@@ -329,6 +337,10 @@ const styles = StyleSheet.create({
   },
   headerLayer: {
     backgroundColor: C.card,
+  },
+  filterRow: {
+    paddingHorizontal: 16,
+    paddingBottom: 4,
   },
   controlsWrap: {
     flexDirection: "row",

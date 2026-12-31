@@ -39,6 +39,8 @@ export const getAdultVerificationContext = (
   if (!url) return 'read'
   if (/\/plus\/reader\/review/.test(url)) return 'writeReview'
   if (/\/plus\/reader\/board/.test(url)) return 'writePost'
+  // Memo writes only; reading a thread (/reading-threads/users/...) is a read.
+  if (/\/reading-threads\/memos(\/|\?|$)/.test(url)) return 'writeThread'
   // Only the collection POST creates a room; /topic-rooms/{id}/... is access.
   if (/\/topic-rooms\/?(\?|$)/.test(url)) return 'createTopicRoom'
   if (/\/topic-rooms|\/chat\//.test(url)) return 'topicroom'

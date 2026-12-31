@@ -1,0 +1,15 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'kr.storix.openinapp'
+version = '1.0.0'
+
+android {
+  namespace 'kr.storix.openinapp'
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
