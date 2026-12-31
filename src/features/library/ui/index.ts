@@ -1,6 +1,7 @@
 export * from './LibraryEmptyState'
 export * from './LibraryGalleryCarousel'
 export * from './LibraryHeader'
+export * from './LibraryThreadToggle'
 export * from './LibraryScreen'
 export * from './LibrarySearchHeader'
 export * from './LibrarySearchScreen'

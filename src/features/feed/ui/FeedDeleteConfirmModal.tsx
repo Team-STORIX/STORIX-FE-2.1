@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native'
 import { C, Gray, Typography } from '../../../theme'
 
-type DeleteTargetType = 'comment' | 'post' | 'review'
+type DeleteTargetType = 'comment' | 'post' | 'review' | 'memo'
 
 type FeedDeleteConfirmModalProps = {
   visible: boolean
@@ -23,6 +23,10 @@ const COPY = {
   review: {
     title: '리뷰 삭제',
     description: '정말 리뷰를 삭제하시겠습니까?',
+  },
+  memo: {
+    title: '메모 삭제',
+    description: '정말 메모를 삭제하시겠습니까?',
   },
 } as const
 

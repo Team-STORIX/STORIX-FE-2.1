@@ -12,6 +12,7 @@ import { C, Gray, Typography } from '../../../theme'
 import { LibraryRatingBadge } from './LibraryRatingBadge'
 import type { LibraryUiWork } from './types'
 import { AdultThumbnail } from '../../../components/adult'
+import { ReadingThreadBadge } from '../../reading-thread/ui/ReadingThreadBadge'
 
 type Props = {
   data: LibraryUiWork[]
@@ -68,7 +69,15 @@ export function LibraryWorksList({
               {item.meta}
             </Text>
 
-            <LibraryRatingBadge value={item.rating} />
+            <View style={styles.badgeRow}>
+              {item.hasRating === false ? null : (
+                <LibraryRatingBadge value={item.rating} />
+              )}
+              <ReadingThreadBadge
+                memoCount={item.memoCount}
+                isLocked={item.isThreadLocked}
+              />
+            </View>
           </View>
         </Pressable>
       )}
@@ -128,6 +137,11 @@ const styles = StyleSheet.create({
   meta: {
     ...Typography.caption1Medium,
     color: Gray[500],
+  },
+  badgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   footer: {
     paddingTop: 16,
