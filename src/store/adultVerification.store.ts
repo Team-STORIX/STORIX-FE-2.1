@@ -19,6 +19,7 @@ export type AdultVerificationContext =
   | 'topicroom'
   | 'createTopicRoom'
   | 'writeReview'
+  | 'writeThread'
   | 'writePost'
 
 type AdultVerificationState = {

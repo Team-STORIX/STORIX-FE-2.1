@@ -48,6 +48,8 @@ test('prompt context follows the rejected request path', async () => {
   // Writes have their own wording.
   assert.equal(getAdultVerificationContext('/api/v1/plus/reader/review'), 'writeReview')
   assert.equal(getAdultVerificationContext('/api/v1/plus/reader/board'), 'writePost')
+  assert.equal(getAdultVerificationContext('/api/v1/reading-threads/memos'), 'writeThread')
+  assert.equal(getAdultVerificationContext('/api/v1/reading-threads/memos/9'), 'writeThread')
 
   // Creating a room has its own wording; any room-scoped path is access.
   assert.equal(getAdultVerificationContext('/api/v1/topic-rooms'), 'createTopicRoom')
@@ -62,6 +64,7 @@ test('prompt context follows the rejected request path', async () => {
   assert.equal(getAdultVerificationContext('/api/v1/works/review/12'), 'read')
   assert.equal(getAdultVerificationContext('/api/v1/favorite/works/3'), 'read')
   assert.equal(getAdultVerificationContext('/api/v1/feed/reader/board/7'), 'read')
+  assert.equal(getAdultVerificationContext('/api/v1/reading-threads/users/1/works/3/memos'), 'read')
   assert.equal(getAdultVerificationContext(undefined), 'read')
 })
 
