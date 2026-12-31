@@ -1,7 +1,7 @@
 import { apiClient } from '../../../lib/api/axios-instance'
 import type { ApiResponse } from '../../../lib/api/types'
 import type { OtherUserProfileResult } from '../../../types/profile'
-import type { LibraryReviewSort } from '../../library/api/library.api'
+import type { LibraryReviewFilter, LibraryReviewSort } from '../../library/api/library.api'
 import type {
   HashtagRankingResponse,
   OtherUserFavoriteWorksResponse,
@@ -42,15 +42,22 @@ export const getOtherUserHashtags = async (userId: number): Promise<Record<numbe
   return data.result?.rankings ?? {}
 }
 
-// GET /api/v1/profile/other-users/{userId}/library?sort=&page=
+// GET /api/v1/profile/other-users/{userId}/library?filter=&sort=&page=
 export const getOtherUserLibrary = async (params: {
   userId: number
+  filter?: LibraryReviewFilter
   sort?: LibraryReviewSort
   page?: number
 }): Promise<OtherUserLibraryResponse> => {
   const { data } = await apiClient.get<ApiResponse<OtherUserLibraryResponse>>(
     `${basePath(params.userId)}/library`,
-    { params: { sort: params.sort ?? 'LATEST', page: params.page ?? 0 } },
+    {
+      params: {
+        filter: params.filter ?? 'ALL',
+        sort: params.sort ?? 'LATEST',
+        page: params.page ?? 0,
+      },
+    },
   )
   return data.result
 }

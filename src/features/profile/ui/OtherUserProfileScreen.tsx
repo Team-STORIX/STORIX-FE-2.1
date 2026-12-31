@@ -5,7 +5,14 @@ import { Stack, useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { C, Gray, Typography } from '../../../theme'
 import { BottomNavBarView, type TabRouteName } from '../../navigation/ui/BottomNavBar'
-import { LibraryEmptyState, LibraryWorksList, type LibraryUiWork } from '../../library/ui'
+import {
+  LibraryEmptyState,
+  LibraryThreadToggle,
+  LibraryWorksList,
+  toLibraryUiWork,
+  type LibraryUiWork,
+} from '../../library/ui'
+import { useNoticeStore } from '../../../store/notice.store'
 import {
   shouldMaskAdultContent,
   useAdultVerificationStore,
@@ -54,13 +61,14 @@ export function OtherUserProfileScreen({ userId }: Props) {
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const [activeTab, setActiveTab] = useState<OtherUserProfileTab>('analysis')
+  const [threadOnly, setThreadOnly] = useState(false)
 
   const profileQuery = useOtherUserProfile(userId)
   const genreStatsQuery = useOtherUserGenreStats(userId)
   const ratingsQuery = useOtherUserRatings(userId)
   const hashtagsQuery = useOtherUserHashtags(userId)
   const favoriteWorksQuery = useOtherUserFavoriteWorks(userId)
-  const libraryQuery = useOtherUserLibrary(userId)
+  const libraryQuery = useOtherUserLibrary(userId, threadOnly ? 'READING_THREAD' : 'ALL')
 
   const errorKind = getOtherUserProfileError(profileQuery.error)
   const navBottom = insets.bottom + NAV_BAR_HEIGHT
@@ -102,21 +110,17 @@ export function OtherUserProfileScreen({ userId }: Props) {
   const libraryWorks = useMemo<LibraryUiWork[]>(
     () =>
       (libraryQuery.data?.pages.flatMap((page) => page.result.content) ?? []).map((item) => ({
-        id: item.worksId,
-        reviewId: item.reviewId,
-        title: item.worksName ?? '',
-        meta: [item.artistName ?? '', item.worksType ?? ''].filter(Boolean).join(' · '),
-        thumb: item.thumbnailUrl ?? '',
-        rating: Number(item.rating ?? 0),
+        ...toLibraryUiWork(item),
         reviewCount: 1,
-        isAdultOnly: item.isAdultOnly ?? false,
-        isBlinded: item.isBlinded ?? undefined,
       })),
     [libraryQuery.data?.pages],
   )
 
   const isLibraryPublic = libraryQuery.data?.pages[0]?.isPublic ?? profileQuery.data?.isLibraryPublic ?? true
-  const libraryCount = libraryQuery.data?.pages[0]?.totalReviewCount ?? libraryWorks.length
+  const libraryFirstPage = libraryQuery.data?.pages[0]
+  // The tab shows the whole library whichever filter is on.
+  const libraryCount =
+    libraryFirstPage?.allCount ?? libraryFirstPage?.totalReviewCount ?? libraryWorks.length
 
   const openFavoriteWorks = useCallback(() => {
     router.push(`/profile/user/${userId}/likes` as never)
@@ -128,9 +132,23 @@ export function OtherUserProfileScreen({ userId }: Props) {
         useAdultVerificationStore.getState().showPrompt('read')
         return
       }
+      // Works with a thread open their record: the review page (thread below
+      // it) or, without a review, the thread itself. A locked thread stays shut.
+      if (item.readingThreadId != null) {
+        if (item.reviewId != null) {
+          router.push(`/works/review/${item.reviewId}` as never)
+          return
+        }
+        if (item.isThreadLocked) {
+          useNoticeStore.getState().showNotice('비공개된 타래예요.')
+          return
+        }
+        router.push(`/reading-thread/${userId}/${item.id}` as never)
+        return
+      }
       router.push(`/works/${item.id}` as const)
     },
-    [router],
+    [router, userId],
   )
 
   const renderTopBar = () => (
@@ -211,16 +229,30 @@ export function OtherUserProfileScreen({ userId }: Props) {
       )
     }
 
+    const filterRow = (
+      <View style={styles.filterRow}>
+        <LibraryThreadToggle value={threadOnly} onChange={setThreadOnly} />
+      </View>
+    )
+
     if (libraryWorks.length === 0) {
       return (
-        <View style={[styles.centered, { paddingBottom: navBottom }]}>
-          <LibraryEmptyState title="아직 리뷰한 작품이 없어요." />
-        </View>
+        <>
+          {filterRow}
+          <View style={[styles.centered, { paddingBottom: navBottom }]}>
+            <LibraryEmptyState
+              title={
+                threadOnly ? '아직 읽는 타래를 남긴 작품이 없어요.' : '아직 리뷰한 작품이 없어요.'
+              }
+            />
+          </View>
+        </>
       )
     }
 
     return (
       <LibraryWorksList
+        ListHeaderComponent={filterRow}
         data={libraryWorks}
         bottomInset={navBottom + 24}
         isFetchingNextPage={libraryQuery.isFetchingNextPage}
@@ -292,6 +324,11 @@ const styles = StyleSheet.create({
     ...Typography.body2Medium,
     color: Gray[500],
     textAlign: 'center',
+  },
+  filterRow: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 4,
   },
   lockIcon: {
     width: 100,
